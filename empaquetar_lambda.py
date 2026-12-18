@@ -37,6 +37,8 @@ MODULOS = [
     "estadisticas_jugadores.py",
     "generar_informe_volley.py",
     "valores_excel.py",
+    "tienda.py",
+    "tienda_excel.py",
 ]
 
 CARPETAS = ["public", "Datos", "Informes"]

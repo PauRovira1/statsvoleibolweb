@@ -20,14 +20,16 @@ Las credenciales salen del entorno. En Lambda las pone el rol de la funcion y
 rotan solas; en casa salen de `aws configure` o de las variables de siempre.
 Nunca se escriben en ningun lado.
 """
+import base64
 import hashlib
 import hmac
+import json
 import os
 import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 ALGORITMO = "AWS4-HMAC-SHA256"
 SERVICIO = "s3"
@@ -325,3 +327,90 @@ def bajar(clave: str) -> bytes:
 def borrar(clave: str) -> None:
     """Saca un archivo. S3 contesta 204 tambien si no estaba."""
     pedir("DELETE", clave)
+
+
+# ----------------------------------------------------------------------
+# Permisos firmados para el navegador (los usa la tienda)
+#
+# Una foto de comprobante pesa megas, y el WAF de CloudFront corta los
+# cuerpos de mas de 8 KB (ver servidor_voley.desempaquetar). Ademas Lambda no
+# acepta respuestas ni pedidos de mas de 6 MB. Asi que la foto no pasa por la
+# funcion: el servidor firma un permiso de un solo uso y el navegador la sube
+# DERECHO al bucket. Para mirarla despues, lo mismo al reves: una URL firmada
+# que vence en minutos.
+#
+# Las dos firmas son el mismo algoritmo de arriba con otra forma: en la URL
+# firmada el pedido canonico se arma con la consulta y no con cabeceras, y en
+# el formulario lo que se firma es la "politica" en base64.
+# ----------------------------------------------------------------------
+
+def _firmar_texto(texto: str, dia: str) -> str:
+    _, secreto, _ = credenciales()
+    return hmac.new(clave_de_firma(secreto, dia, region()),
+                    texto.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def url_firmada(clave: str, segundos: int = 600, *, momento: str | None = None) -> str:
+    """Una URL para BAJAR ese archivo sin credenciales, valida unos minutos.
+
+    Es la que usa el admin de la tienda para ver el comprobante: el <img> no
+    puede mandar cabeceras, y el bucket sigue cerrado al publico."""
+    momento = momento or _ahora()
+    llave, _, sesion = credenciales()
+    dia = momento[:8]
+    alcance = f"{dia}/{region()}/{SERVICIO}/aws4_request"
+    consulta = {
+        "X-Amz-Algorithm": ALGORITMO,
+        "X-Amz-Credential": f"{llave}/{alcance}",
+        "X-Amz-Date": momento,
+        "X-Amz-Expires": str(int(segundos)),
+        "X-Amz-SignedHeaders": "host",
+    }
+    if sesion:
+        consulta["X-Amz-Security-Token"] = sesion
+    ruta = "/" + clave.lstrip("/")
+    canonico, _ = pedido_canonico("GET", ruta, consulta, {"host": anfitrion()},
+                                  "UNSIGNED-PAYLOAD")
+    a_firmar = "\n".join([ALGORITMO, momento, alcance,
+                          hashlib.sha256(canonico.encode("utf-8")).hexdigest()])
+    consulta["X-Amz-Signature"] = _firmar_texto(a_firmar, dia)
+    return (f"https://{anfitrion()}{codificar(ruta, barras=True)}?"
+            + "&".join(f"{codificar(n)}={codificar(str(v))}"
+                       for n, v in sorted(consulta.items())))
+
+
+def formulario_de_subida(clave: str, tipo: str, maximo: int, segundos: int = 900,
+                         *, momento: str | None = None) -> tuple[str, dict]:
+    """(url, campos) para que el navegador SUBA un archivo con un POST.
+
+    Se usa el formulario y no una URL firmada de PUT porque la politica
+    permite poner condiciones que S3 hace cumplir: esa clave exacta, ese
+    tipo, y un tamaño maximo. Con un PUT firmado cualquiera que tuviera la URL
+    podria subir un archivo de 5 GB.
+
+    El navegador manda los campos tal cual y el archivo al FINAL, en un campo
+    llamado "file" (S3 ignora lo que venga despues del archivo)."""
+    momento = momento or _ahora()
+    llave, _, sesion = credenciales()
+    dia = momento[:8]
+    emitido = datetime.strptime(momento, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+    vence = (emitido + timedelta(seconds=int(segundos))).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    campos = {
+        "key": clave,
+        "Content-Type": tipo,
+        "x-amz-algorithm": ALGORITMO,
+        "x-amz-credential": f"{llave}/{dia}/{region()}/{SERVICIO}/aws4_request",
+        "x-amz-date": momento,
+    }
+    if sesion:
+        campos["x-amz-security-token"] = sesion
+    condiciones = ([{"bucket": bucket()}]
+                   + [{nombre: valor} for nombre, valor in campos.items()]
+                   + [["content-length-range", 1, int(maximo)]])
+    politica = base64.b64encode(json.dumps(
+        {"expiration": vence, "conditions": condiciones},
+        separators=(",", ":")).encode("utf-8")).decode("ascii")
+    campos["policy"] = politica
+    campos["x-amz-signature"] = _firmar_texto(politica, dia)
+    return f"https://{anfitrion()}/", campos

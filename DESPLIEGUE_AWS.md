@@ -467,6 +467,56 @@ Recien cuando lo de arriba ande.
 2. **No borres el Blob store todavia.** Dejalo un mes; sin escrituras no gasta
    operaciones.
 
+## 16. La tienda (`/tienda`)
+
+La tienda guarda en el **mismo bucket**, bajo `tienda/`: un `.json` por
+pedido en `tienda/pedidos/` y las fotos de los comprobantes en
+`tienda/comprobantes/`. El rol del paso 7 ya alcanza (`s3:PutObject` y
+`s3:GetObject` sobre `voley-pau-2026/*`), no hay que tocar IAM.
+
+**1. La contraseña del admin.** Lambda -> **Configuración** -> **Variables de
+entorno** -> **Editar** y agregar:
+
+| Clave *(Key)* | Valor *(Value)* |
+|---|---|
+| `VOLEY_CLAVE_TIENDA` | la contraseña de ventas. **Otra** que `VOLEY_CLAVE` |
+| `VOLEY_TIENDA_LINK_PAGO` | *(opcional)* el link de pago. Sin ella la opcion aparece como "Próximamente" |
+
+Sin `VOLEY_CLAVE_TIENDA` el admin (`/tienda/admin`) queda **cerrado**: no
+hay contraseña por defecto en la nube. En tu PC, sin la variable, la
+contraseña es `tienda`.
+
+**2. CORS del bucket.** La foto del comprobante no pasa por Lambda (el WAF
+corta a los 8 KB y Lambda a los 6 MB): el servidor firma un permiso y el
+navegador la sube **derecho a S3**. Para eso el bucket tiene que aceptar ese
+`POST` desde la pagina. S3 -> `voley-pau-2026` -> **Permisos**
+*(Permissions)* -> **Uso compartido de recursos entre orígenes (CORS)** ->
+**Editar**, y pegar:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://www.statsvoleypalestino.lat",
+                       "https://statsvoleypalestino.lat"],
+    "AllowedMethods": ["POST"],
+    "AllowedHeaders": ["*"],
+    "MaxAgeSeconds": 3000
+  }
+]
+```
+
+El bucket sigue **cerrado al publico**: el permiso de subida sirve para un
+solo archivo, de ese tipo, de hasta 10 MB y por 15 minutos; y el admin ve las
+fotos con enlaces firmados que vencen en 15 minutos.
+
+**3. Probar.** Entrá a `https://www.statsvoleypalestino.lat/tienda`, hacé un
+pedido de prueba con cualquier foto, y miralo en `/tienda/admin`. Despues
+marcalo **Rechazar** para que no cuente.
+
+> Los precios, las fotos y los datos de la transferencia son **de ejemplo**.
+> Se cambian en `tienda.py` (`PRODUCTOS` y `TRANSFERENCIA`); al poner los de
+> verdad, `DATOS_DE_EJEMPLO = False` saca el aviso amarillo de la pagina.
+
 ---
 
 # Despues
@@ -563,6 +613,7 @@ Cambiar la contraseña, el bucket o cualquier variable se hace en
 | Ver los logs | Lambda -> `voley` -> **Monitorear** *(Monitor)* -> **Ver registros de CloudWatch** |
 | Bajarte los partidos | `aws s3 sync s3://voley-pau-2026/Datos Datos` |
 | Cambiar la contraseña | Lambda -> **Configuración** -> **Variables de entorno** |
+| Bajarte los pedidos de la tienda | `/tienda/admin` -> **Excel completo**, o `aws s3 sync s3://voley-pau-2026/tienda tienda` |
 | Ver cuanto gastaste | **Facturación** *(Billing)* -> **Facturas** *(Bills)* |
 | Recuperar un archivo pisado | S3 -> el archivo -> pestaña **Versiones** *(Versions)* |
 | Borrar una clave de acceso | IAM -> **Usuarios** -> `pau-cli` -> **Credenciales de seguridad** -> **Acciones** *(Actions)* -> **Eliminar** |
@@ -599,6 +650,9 @@ Los mensajes de error **salen en ingles aunque la consola este en español**.
 | El certificado no aparece en CloudFront | Lo pediste fuera de **us-east-1** |
 | ACM nunca valida | En Namecheap el **Host** lleva el dominio repetido |
 | El dominio no resuelve | Todavia propaga; probá en una ventana de incognito |
+| La tienda dice "no se pudo subir el comprobante" y en la consola del navegador hay un error de CORS | Falta la regla CORS del bucket (paso 16.2), o el dominio de la pagina no esta en `AllowedOrigins` |
+| El admin de la tienda dice `Falta configurar VOLEY_CLAVE_TIENDA` | Eso: agregar la variable (paso 16.1) |
+| La tienda dice que no puede recibir pedidos | Falta `VOLEY_S3_BUCKET`: sin S3 no se aceptan pedidos, para no perderlos en `/tmp` |
 
 ## Que hay en el repo para esto
 
@@ -610,6 +664,9 @@ Los mensajes de error **salen en ingles aunque la consola este en español**.
 | `probar_s3.py` | Comprueba S3 desde tu PC (paso 6) |
 | `test_almacen_s3.py` | 28 tests, incluidos los vectores de firma de AWS |
 | `test_lambda_handler.py` | 15 tests de la traduccion |
+| `tienda.py` | La tienda: catalogo, validacion, pedidos, firmas y rutas `/api/tienda/*` |
+| `tienda_excel.py` | El Excel de pedidos y el del proveedor |
+| `test_tienda.py` | 52 tests de la tienda, incluido el ejemplo de URL firmada de AWS |
 
 Lambda se comporta igual que Vercel: pedidos aislados, carpeta de solo lectura
 y `/tmp` efimero. Ese camino ya estaba en el proyecto desde antes —

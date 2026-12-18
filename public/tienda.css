@@ -1,0 +1,266 @@
+/* La tienda (/tienda) y su admin (/tienda/admin).
+   Va DESPUES de interfaz.css y usa sus variables: los colores de los dos
+   temas viven alla y aca no se escribe ninguno a mano. La excepcion son los
+   dibujos de las prendas, que tienen los colores de la ropa y no del tema. */
+
+.portada h1{margin:6px 0 4px;font-size:22px}
+.portada p{margin:0 0 12px;color:var(--suave);max-width:640px}
+
+/* ---------- los campos ---------- */
+.paginaTienda input:not([type=checkbox]):not([type=radio]):not([type=file]),
+.paginaTienda select, .paginaTienda textarea{
+  width:100%;background:var(--panel2);border:1px solid var(--borde);border-radius:10px;
+  color:var(--texto);padding:11px 13px;font:16px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;
+  text-transform:none;letter-spacing:0;font-weight:400}
+/* 16px: con menos, el iPhone hace zoom al tocar el campo */
+.paginaTienda input:focus, .paginaTienda select:focus, .paginaTienda textarea:focus{
+  outline:none;border-color:var(--acento);box-shadow:0 0 0 3px var(--anillo)}
+.paginaTienda .invalido, .paginaTienda .invalido:focus{
+  border-color:var(--error) !important;box-shadow:0 0 0 3px var(--error-fondo) !important}
+.paginaTienda input[type=number]{-moz-appearance:textfield}
+.paginaTienda input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.campo{display:flex;flex-direction:column;gap:5px;color:var(--suave);font-size:11.5px;
+       font-weight:600;text-transform:uppercase;letter-spacing:.05em;min-width:0}
+.campo.ancho{grid-column:1/-1}
+.contador{align-self:flex-end;font-size:11px;font-weight:400;letter-spacing:0;
+          font-variant-numeric:tabular-nums}
+.pista{margin:10px 0 0;font-size:13px;padding:8px 12px;border-radius:10px;
+       background:var(--aviso-fondo);border:1px solid var(--aviso-borde);color:var(--aviso)}
+.pista[hidden]{display:none}
+
+.interruptorTienda{display:flex;gap:9px;align-items:center;margin:14px 0 0;font-size:14px;cursor:pointer}
+.interruptorTienda input{width:18px;height:18px;accent-color:var(--acento);margin:0}
+.interruptorTienda.forzado{color:var(--suave);cursor:default}
+#camposApoderado{margin-top:12px}
+
+/* ---------- la grilla de la pagina ----------
+   En el celular va todo en una columna y el pedido queda justo antes del
+   pago. En la computadora el pedido se queda a la derecha y acompaña. */
+.tienda{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);
+        grid-template-areas:"jugador" "contacto" "articulos" "resumen" "pago"}
+.tienda[hidden]{display:none}
+@media(min-width:900px){
+  .tienda{grid-template-columns:minmax(0,1fr) 330px;
+          grid-template-areas:"jugador resumen" "contacto resumen" "articulos resumen" "pago resumen"}
+  .resumen{position:sticky;top:64px;align-self:start}
+}
+.paso{background:var(--panel);border:1px solid var(--borde);border-radius:14px;
+      padding:16px 18px;min-width:0}
+.paso h2{margin:0 0 14px;font-size:17px;display:flex;align-items:center;gap:10px}
+.numPaso{width:26px;height:26px;flex:none;border-radius:50%;background:var(--acento);
+         color:var(--sobre-acento);display:inline-grid;place-items:center;font-size:14px;font-weight:800}
+
+.vistaPrevia{display:flex;gap:14px;align-items:center;margin-top:14px;padding:10px 12px;
+             border-radius:12px;background:var(--panel2);border:1px solid var(--borde)}
+.vistaPrevia .prenda{width:110px;height:110px;flex:none;display:block}
+.vistaPrevia .nota{margin:0}
+
+/* ---------- el catalogo ---------- */
+.guiaTallas{margin-bottom:12px}
+.dibujoGuia{width:100%;max-width:420px;display:block;margin:0 auto 10px}
+.tablasGuia{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tablaGuia h4{margin:0 0 4px;font-size:12.5px}
+.tablaGuia td,.tablaGuia th{padding:4px 6px}
+
+.catalogo{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(235px,1fr))}
+.producto{background:var(--panel2);border:1px solid var(--borde);border-radius:12px;
+          overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.producto.destacado{border-color:var(--acento);box-shadow:inset 0 3px 0 var(--acento)}
+.producto .foto{position:relative;background:linear-gradient(180deg,var(--degradado),var(--panel2));
+                padding:10px 8px 0}
+.miniatura{width:100%;height:auto;display:block}
+.etiquetaFoto{position:absolute;left:8px;top:8px;font-size:10.5px;color:var(--suave);
+              background:var(--panel);border:1px solid var(--borde);border-radius:999px;padding:1px 8px}
+.producto .info{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.producto h3{margin:0;font-size:15px;line-height:1.25}
+.producto .detalle{margin:0;color:var(--suave);font-size:12.5px}
+.producto .precio{margin:0;font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
+.opciones{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;align-content:start}
+.opciones label{display:flex;flex-direction:column;gap:4px;font-size:10.5px;color:var(--suave);
+                text-transform:uppercase;letter-spacing:.04em;font-weight:600;min-width:0}
+.paginaTienda .opciones select{padding:8px 9px;font-size:15px}
+.agregar{margin-top:4px;font-weight:700}
+.agregar:hover{background:var(--acento);color:var(--sobre-acento)}
+.avisoTarjeta{margin:0;font-size:12.5px;min-height:1.2em}
+.avisoTarjeta.ok{color:var(--ok)}
+.avisoTarjeta.error{color:var(--error)}
+
+.cantidad{display:flex;align-items:stretch;min-width:0}
+.cantidad button{padding:6px 11px;font-size:16px;line-height:1;border-radius:10px 0 0 10px}
+.cantidad button:last-child{border-radius:0 10px 10px 0}
+.paginaTienda .cantidad input{width:100%;min-width:38px;text-align:center;border-radius:0;
+                              border-left:none;border-right:none;padding:8px 2px;font-size:15px}
+.cantidad.chica{align-items:center;gap:0}
+.cantidad.chica button{padding:3px 9px;font-size:14px}
+.cantidad.chica span{min-width:26px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* ---------- el pedido ---------- */
+.resumen h2{margin-bottom:6px}
+.vacio{color:var(--suave);font-size:13px;margin:4px 0 0}
+/* el nombre arriba a lo ancho y los controles abajo: en 330px no entran en
+   un mismo renglon sin partir el nombre en cuatro */
+.linea{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 8px;align-items:center;
+       grid-template-areas:"que que quitar" "cantidad subtotal subtotal";
+       padding:10px 0;border-bottom:1px solid var(--borde)}
+.linea .que{grid-area:que}
+.linea .cantidad{grid-area:cantidad}
+.linea .subtotal{grid-area:subtotal;justify-self:end}
+.linea .quitar{grid-area:quitar;align-self:start}
+.linea .que strong{display:block;font-size:13.5px;line-height:1.3}
+.linea .que small{display:block;color:var(--suave);font-size:12px;margin-top:2px}
+.subtotal{font-variant-numeric:tabular-nums;font-weight:600;font-size:13.5px;white-space:nowrap}
+button.quitar{padding:3px 7px;background:transparent;border-color:transparent;color:var(--suave)}
+button.quitar:hover{color:var(--error);border-color:var(--error-borde)}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;font-size:15px}
+.total strong{font-size:24px;font-variant-numeric:tabular-nums}
+
+/* ---------- el pago ---------- */
+.medios{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.medio{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid var(--borde);
+       border-radius:12px;background:var(--panel2);cursor:pointer}
+.medio input{margin-top:3px;accent-color:var(--acento)}
+.medio:has(input:checked){border-color:var(--acento);box-shadow:inset 0 0 0 1px var(--acento)}
+.medio small{display:block;color:var(--suave);font-size:12px;margin-top:2px}
+.medio.apagado{opacity:.55;cursor:not-allowed}
+@media(max-width:420px){.medios{grid-template-columns:1fr}}
+.montoPagar{font-size:15px;margin:16px 0 8px}
+.montoPagar strong{font-size:21px;font-variant-numeric:tabular-nums}
+.datosBanco{margin:0;border:1px solid var(--borde);border-radius:12px;overflow:hidden}
+.datosBanco div{display:grid;grid-template-columns:118px minmax(0,1fr);align-items:center;
+                padding:6px 8px 6px 12px;border-bottom:1px solid var(--borde)}
+.datosBanco div:last-child{border-bottom:none}
+.datosBanco dt{color:var(--suave);font-size:12.5px}
+.datosBanco dd{margin:0;display:flex;justify-content:space-between;gap:8px;align-items:center;
+               font-weight:600;word-break:break-word}
+button.copiar{padding:4px 9px;font-size:12px;flex:none}
+
+.subida{margin-top:16px;position:relative}
+.subida input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.subida .zonaArchivo{display:flex;gap:12px;align-items:center;border:2px dashed var(--borde);
+              border-radius:12px;padding:14px;cursor:pointer;background:var(--panel2)}
+.subida .zonaArchivo:hover, .subida input:focus-visible + .zonaArchivo{border-color:var(--acento)}
+.subida.invalido .zonaArchivo{border-color:var(--error)}
+.subida.conArchivo .zonaArchivo{border-style:solid}
+.zonaArchivo .icono{font-size:24px;line-height:1}
+.zonaArchivo small{display:block;color:var(--suave);font-size:12px;margin-top:2px}
+.previaArchivo{display:flex;gap:10px;align-items:center;margin-top:8px;padding:8px 10px;
+               border:1px solid var(--ok-borde);background:var(--ok-fondo);border-radius:10px}
+.previaArchivo[hidden]{display:none}
+.previaArchivo img{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none}
+.previaArchivo .icono{font-size:30px}
+.previaArchivo .que{flex:1;min-width:0;color:var(--ok-texto)}
+.previaArchivo .que strong{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.previaArchivo .que small{font-size:12px}
+.trampa{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+button.enviar{width:100%;margin-top:16px;padding:15px;font-size:16px}
+
+/* ---------- pedido enviado ---------- */
+.confirmacion{text-align:center;max-width:560px;margin:4vh auto 0;padding:26px 20px}
+.confirmacion[hidden]{display:none}
+.confirmacion h2{justify-content:center;font-size:22px;margin-bottom:6px}
+.confirmacion .check{width:58px;height:58px;margin:0 auto 10px;border-radius:50%;
+                     display:grid;place-items:center;font-size:30px;font-weight:800;
+                     background:var(--ok-fondo);color:var(--ok);border:2px solid var(--ok-borde)}
+.confirmacion .codigo{font:800 34px/1.1 var(--mono);letter-spacing:.14em;color:var(--acento);margin:4px 0 12px}
+.confirmacion ul{text-align:left;display:inline-block;margin:0 0 6px;padding-left:20px;font-size:14px}
+.totalEnviado{font-size:16px}
+.fila.centrada{justify-content:center;margin-top:16px}
+
+/* ---------- el total pegado abajo, en el celular ---------- */
+.barraTotal{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:10px;
+            justify-content:space-between;align-items:center;
+            padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+            background:var(--panel);border-top:1px solid var(--borde);
+            box-shadow:0 -6px 14px -10px var(--sombra)}
+.barraTotal[hidden]{display:none}
+.barraTotal strong{font-size:17px;font-variant-numeric:tabular-nums}
+@media(min-width:900px){.barraTotal{display:none !important}}
+.paginaTienda .envoltorio{padding-bottom:84px}
+
+
+/* ======================================================================
+   EL ADMIN
+   ====================================================================== */
+.paginaAdmin input:not([type=checkbox]):not([type=radio]), .paginaAdmin select,
+.paginaAdmin textarea{background:var(--panel2);border:1px solid var(--borde);border-radius:10px;
+  color:var(--texto);padding:9px 12px;font:15px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif}
+.paginaAdmin input:focus, .paginaAdmin select:focus, .paginaAdmin textarea:focus{
+  outline:none;border-color:var(--acento);box-shadow:0 0 0 3px var(--anillo)}
+.paginaAdmin textarea{width:100%;height:64px;font-size:13.5px;resize:vertical}
+.paginaAdmin #claveTienda{flex:1;min-width:0;font:16px/1.2 var(--mono);padding:13px 15px}
+
+.cabezaAdmin{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:4px 0 12px}
+.cabezaAdmin h1{margin:0;font-size:20px}
+.cabezaAdmin .fila{margin:0}
+.indicadores .indicador.pendiente .valor{color:var(--aviso)}
+.indicadores .indicador.verificado .valor{color:var(--ok)}
+.indicadores .indicador.diferencia .valor{color:var(--error)}
+
+.filtrosAdmin{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 8px}
+.filtrosAdmin input{flex:1;min-width:200px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chips button{padding:6px 12px;font-size:13px;border-radius:999px}
+.chips button.activa{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento);font-weight:700}
+.chips .n{opacity:.75;margin-left:4px;font-variant-numeric:tabular-nums}
+
+.estado{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;
+        white-space:nowrap;border:1px solid var(--borde)}
+.estado.pendiente{color:var(--aviso);border-color:var(--aviso-borde);background:var(--aviso-fondo)}
+.estado.verificado{color:var(--ok-texto);border-color:var(--ok-borde);background:var(--ok-fondo)}
+.estado.diferencia{color:var(--error-texto);border-color:var(--error-borde);background:var(--error-fondo)}
+.estado.rechazado{color:var(--suave);background:var(--panel2)}
+.estado.entregado{color:var(--acento);border-color:var(--acento);background:var(--acento-tenue)}
+
+.listaPedidos{background:var(--panel);border:1px solid var(--borde);border-radius:12px;overflow:hidden}
+.filaPedido{width:100%;text-align:left;background:transparent;border:none;border-radius:0;
+            border-bottom:1px solid var(--borde);padding:11px 14px;color:var(--texto);
+            display:grid;grid-template-columns:92px minmax(0,1fr) auto auto;gap:4px 14px;align-items:center}
+.filaPedido:hover{background:var(--realce-suave);border-color:var(--borde)}
+.filaPedido.abierto{background:var(--acento-tenue);box-shadow:inset 3px 0 0 var(--acento)}
+.filaPedido .codigo{font:700 13px var(--mono);letter-spacing:.06em}
+.filaPedido .cuando{display:block;color:var(--suave);font:400 11.5px system-ui,sans-serif;letter-spacing:0}
+.filaPedido .quien strong{font-size:14px}
+.filaPedido .quien small{display:block;color:var(--suave);font-size:12px;margin-top:1px}
+.filaPedido .monto{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.marcas{display:inline-flex;gap:6px;margin-left:6px;font-size:12px}
+.marcaRepetido{color:var(--aviso);font-weight:600}
+@media(max-width:620px){
+  .filaPedido{grid-template-columns:minmax(0,1fr) auto}
+  .filaPedido .monto{grid-column:2;grid-row:1}
+  .filaPedido .quien{grid-column:1/3}
+  .filaPedido > .estado{grid-column:1/3;justify-self:start}
+}
+
+.detallePedido{padding:14px;border-bottom:1px solid var(--borde);background:var(--realce-suave);
+               display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.detallePedido{grid-template-columns:minmax(0,1fr)}}
+.detallePedido h3{margin:0 0 6px;font-size:13px;color:var(--suave);text-transform:uppercase;letter-spacing:.05em}
+.datosPedido{margin:0 0 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:13.5px}
+.datosPedido dt{color:var(--suave)}
+.datosPedido dd{margin:0;word-break:break-word}
+.datosPedido a{color:var(--acento)}
+.comprobante{margin-bottom:12px}
+.comprobante img{max-width:100%;max-height:460px;display:block;border-radius:10px;
+                 border:1px solid var(--borde);background:#fff;cursor:zoom-in}
+.comprobante .sinFoto{padding:16px;border:1px dashed var(--borde);border-radius:10px;
+                      color:var(--suave);font-size:13px;text-align:center}
+.verificacion{border:1px solid var(--borde);border-radius:12px;padding:12px;background:var(--panel)}
+.verificacion .filaMonto{display:flex;gap:8px;align-items:stretch;margin:6px 0}
+.verificacion .filaMonto input{flex:1;min-width:0;font:700 17px var(--mono)}
+.comparacion{font-weight:700;padding:8px 11px;border-radius:10px;margin:8px 0;font-size:14px;
+             border:1px solid var(--borde);background:var(--panel2)}
+.comparacion.ok{border-color:var(--ok-borde);background:var(--ok-fondo);color:var(--ok-texto)}
+.comparacion.mal{border-color:var(--error-borde);background:var(--error-fondo);color:var(--error-texto)}
+.acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.acciones button{padding:9px 13px;font-size:13.5px}
+.historial{margin:10px 0 0;padding-left:16px;font-size:12px;color:var(--suave)}
+.paginaAdmin .mensaje{font-family:inherit}
+
+/* el formulario publico habla con cualquiera: los avisos en la letra de
+   siempre y no en la monoespaciada de la pantalla de carga */
+.paginaTienda .mensaje{font-family:inherit}
+.paginaTienda .subida.invalido{box-shadow:none !important}
+.detallePedido .tabla table{min-width:100%}
+.detallePedido tbody tr.sumaTotal td{background:var(--realce);font-weight:700}

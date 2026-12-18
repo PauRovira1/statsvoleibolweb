@@ -80,6 +80,7 @@ import almacenamiento as alm
 import analisis_voley as av
 import archivo_partidos as arch
 import notacion
+import tienda
 from sesion_web import SesionPartido
 
 CARPETA = Path(__file__).resolve().parent
@@ -103,6 +104,15 @@ ESTATICOS = {
     "/armador.js": (PUBLICO / "armador.js", "application/javascript"),
     # la guia de como cargar un partido, enlazada desde la pantalla de carga
     "/guia.html": (PUBLICO / "guia.html", "text/html"),
+    # la tienda de camisetas (ver tienda.py): una pagina para pedir y otra,
+    # con su propia contraseña, para revisar los pagos
+    "/tienda": (PUBLICO / "tienda.html", "text/html"),
+    "/tienda/": (PUBLICO / "tienda.html", "text/html"),
+    "/tienda/admin": (PUBLICO / "tienda-admin.html", "text/html"),
+    "/tienda.css": (PUBLICO / "tienda.css", "text/css"),
+    "/tienda-comun.js": (PUBLICO / "tienda-comun.js", "application/javascript"),
+    "/tienda.js": (PUBLICO / "tienda.js", "application/javascript"),
+    "/tienda-admin.js": (PUBLICO / "tienda-admin.js", "application/javascript"),
 }
 
 # La sesion compartida: la de antes, cuando el partido en curso era uno solo y
@@ -672,6 +682,9 @@ class Manejador(BaseHTTPRequestHandler):
                 return self._responder(f"Falta {archivo.name}", 500, "text/plain")
             return self._responder(archivo.read_text(encoding="utf-8"), tipo=tipo)
 
+        if ruta.startswith("/api/tienda/"):
+            return self._tienda("GET", ruta, consulta)
+
         if ruta == "/api/sesion":
             return self._responder({"ok": True,
                                     "autorizado": token_valido(self.headers.get("X-Clave"))})
@@ -756,6 +769,10 @@ class Manejador(BaseHTTPRequestHandler):
             return self._responder({"ok": False, "mensaje": str(error)}, 400)
 
         ruta = urlsplit(self.path).path
+        if ruta.startswith("/api/tienda/"):
+            # la tienda tiene su propia clave y no toca el partido en curso
+            return self._tienda("POST", ruta, {}, datos)
+
         if ruta == "/api/clave":
             # fuera del candado de la sesion: el segundo de castigo por clave
             # errada no puede frenar al que esta cargando el partido
@@ -842,6 +859,30 @@ class Manejador(BaseHTTPRequestHandler):
         if respuesta is None:
             return self._responder({"ok": False, "mensaje": "No existe"}, 404)
         self._responder(respuesta)
+
+    def do_PUT(self):
+        # El unico PUT es la subida del comprobante cuando NO hay S3 (en casa):
+        # con S3 la foto va derecho del navegador al bucket.
+        partes = urlsplit(self.path)
+        if partes.path != "/api/tienda/comprobante":
+            return self._responder({"ok": False, "mensaje": "No existe"}, 404)
+        largo = int(self.headers.get("Content-Length") or 0)
+        if largo > tienda.MAXIMO_COMPROBANTE:
+            return self._responder({"ok": False, "mensaje": "El comprobante es demasiado grande."}, 413)
+        cuerpo = self.rfile.read(largo) if largo else b""
+        consulta = {clave: valores[0] for clave, valores in parse_qs(partes.query).items()}
+        self._tienda("PUT", partes.path, consulta, cuerpo=cuerpo)
+
+    def _tienda(self, metodo, ruta, consulta, datos=None, cuerpo=b""):
+        try:
+            codigo, respuesta = tienda.atender(metodo, ruta, consulta, datos,
+                                               self.headers, cuerpo)
+        except Exception as error:      # que un pedido raro no tumbe el servidor
+            codigo, respuesta = 500, {"ok": False, "mensaje": f"{type(error).__name__}: {error}"}
+        if isinstance(respuesta, tuple):
+            contenido, tipo, nombre = respuesta
+            return self._responder_bytes(contenido, tipo, nombre)
+        return self._responder(respuesta, codigo)
 
     def _despachar(self, ruta: str, datos: dict, sesion: SesionPartido):
         """Atiende una ruta del partido en curso contra la sesion que toque:

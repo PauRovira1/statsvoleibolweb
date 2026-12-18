@@ -13,3 +13,7 @@ correcciones/
 plantel/
 privados/
 lambda_voley.zip
+
+# Los pedidos y comprobantes de la tienda cuando corre en casa: tienen datos
+# personales y fotos de transferencias, no van nunca al repositorio.
+/tienda/
