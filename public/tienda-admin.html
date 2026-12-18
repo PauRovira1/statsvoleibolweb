@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Admin de la tienda · Palestino Vóley</title>
+<link rel="stylesheet" href="/interfaz.css">
+<link rel="stylesheet" href="/tienda.css">
+<script>
+try{
+  var t = localStorage.getItem("voley.tema");
+  if(t !== "claro" && t !== "oscuro")
+    t = matchMedia("(prefers-color-scheme: light)").matches ? "claro" : "oscuro";
+  document.documentElement.dataset.tema = t;
+}catch(e){}
+</script>
+</head>
+<body class="paginaAdmin">
+<div class="envoltorio">
+
+  <nav class="pestanas">
+    <a class="pestanaEnlace" href="/">Estadísticas</a>
+    <a class="pestanaEnlace" href="/tienda">Tienda</a>
+    <span class="pestanaEnlace activa" aria-current="page">Admin</span>
+    <button class="tema" id="btnTema" type="button" aria-label="Cambiar el tema">🌗</button>
+  </nav>
+
+  <!-- sin la contraseña de ventas solo se ve esto -->
+  <section class="candado" id="candadoTienda" hidden>
+    <h2>Admin de la tienda</h2>
+    <p class="nota">Escribe la contraseña de ventas. No es la misma de la carga de partidos.</p>
+    <form class="fila" id="formClave">
+      <input id="claveTienda" type="password" autocomplete="current-password" placeholder="Contraseña"
+             aria-label="Contraseña de ventas">
+      <button class="primario" type="submit">Entrar</button>
+    </form>
+    <div class="mensaje" id="avisoClave" hidden></div>
+  </section>
+
+  <main id="panel" hidden>
+    <div class="cabezaAdmin">
+      <h1>Pedidos de la tienda</h1>
+      <div class="fila">
+        <button type="button" id="btnActualizar">Actualizar</button>
+        <button type="button" id="btnExcelProveedor">Excel para el proveedor</button>
+        <button type="button" class="primario" id="btnExcel">Excel completo</button>
+        <button type="button" class="tenue" id="btnSalir">Bloquear</button>
+      </div>
+    </div>
+
+    <div class="mensaje" id="mensaje" hidden></div>
+    <div class="indicadores" id="indicadores"></div>
+
+    <div class="filtrosAdmin">
+      <input type="search" id="busca" placeholder="Buscar por nombre, código, número, correo o teléfono"
+             autocomplete="off" aria-label="Buscar pedidos">
+      <select id="filtroCategoria" aria-label="Categoría"><option value="">Todas las categorías</option></select>
+    </div>
+    <div class="chips" id="chips" role="tablist" aria-label="Filtrar por estado"></div>
+
+    <div class="listaPedidos" id="lista"></div>
+    <p class="nota" id="pie"></p>
+  </main>
+</div>
+<script src="/tienda-comun.js"></script>
+<script src="/tienda-admin.js"></script>
+</body>
+</html>

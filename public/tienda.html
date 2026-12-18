@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tienda · Palestino Vóley</title>
+<link rel="stylesheet" href="/interfaz.css">
+<link rel="stylesheet" href="/tienda.css">
+<script>
+/* El tema antes de dibujar, igual que en la pagina de estadisticas. */
+try{
+  var t = localStorage.getItem("voley.tema");
+  if(t !== "claro" && t !== "oscuro")
+    t = matchMedia("(prefers-color-scheme: light)").matches ? "claro" : "oscuro";
+  document.documentElement.dataset.tema = t;
+}catch(e){}
+</script>
+</head>
+<body class="paginaTienda">
+<div class="envoltorio">
+
+  <nav class="pestanas">
+    <a class="pestanaEnlace" href="/">Estadísticas</a>
+    <span class="pestanaEnlace activa" aria-current="page">Tienda</span>
+    <button class="tema" id="btnTema" type="button" aria-label="Cambiar el tema">🌗</button>
+  </nav>
+
+  <header class="portada">
+    <h1>Tienda del club</h1>
+    <p>Pide tu indumentaria de juego y de entrenamiento. Completa los datos, elige los artículos,
+       transfiere el total y adjunta el comprobante.</p>
+  </header>
+
+  <div class="aviso" id="avisoEjemplo" hidden>
+    <strong>Tienda en preparación.</strong> Los precios, las fotos y los datos de transferencia son
+    de ejemplo: todavía no transfieras.
+  </div>
+  <div class="aviso" id="avisoCerrada" hidden></div>
+  <p class="nota" id="cargando">Cargando la tienda…</p>
+
+  <form id="formulario" class="tienda" novalidate hidden>
+
+    <!-- 1) quien va a usar la polera -->
+    <section class="paso" id="paso-jugador" style="grid-area:jugador">
+      <h2><span class="numPaso">1</span> Jugador o jugadora</h2>
+      <div class="campos">
+        <label class="campo ancho">Nombre completo
+          <input id="nombre" autocomplete="name" maxlength="80" placeholder="Nombre y apellidos">
+        </label>
+        <label class="campo">Categoría del club
+          <select id="categoria"><option value="">Elige la categoría</option></select>
+        </label>
+        <label class="campo corto">Número
+          <input id="numero" type="number" inputmode="numeric" min="1" max="99" placeholder="1 a 99">
+        </label>
+        <label class="campo">Nombre en la polera
+          <input id="nombrePolera" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                 placeholder="Ej: MUÑOZ">
+          <span class="contador" id="contadorNombre"></span>
+        </label>
+      </div>
+      <p class="pista" id="avisoNumero" hidden></p>
+      <div class="vistaPrevia">
+        <div id="previaEspalda"></div>
+        <p class="nota">Así se vería la espalda. El diseño es referencial: el número y el nombre van
+          en las poleras de juego y en la de entrenamiento.</p>
+      </div>
+    </section>
+
+    <!-- 2) a quien avisarle -->
+    <section class="paso" id="paso-contacto" style="grid-area:contacto">
+      <h2><span class="numPaso">2</span> Contacto</h2>
+      <div class="campos">
+        <label class="campo">Correo
+          <input id="correo" type="email" autocomplete="email" maxlength="120" placeholder="nombre@correo.cl">
+        </label>
+        <label class="campo">Teléfono
+          <input id="telefono" type="tel" autocomplete="tel" maxlength="30" placeholder="+56 9 1234 5678">
+        </label>
+      </div>
+      <label class="interruptorTienda" id="filaMenor">
+        <input type="checkbox" id="menor"> El jugador o jugadora es menor de edad
+      </label>
+      <div class="campos" id="camposApoderado" hidden>
+        <label class="campo">Nombre del apoderado(a)
+          <input id="apoderadoNombre" autocomplete="off" maxlength="80">
+        </label>
+        <label class="campo">Teléfono del apoderado(a)
+          <input id="apoderadoTelefono" type="tel" maxlength="30" placeholder="+56 9 1234 5678">
+        </label>
+      </div>
+    </section>
+
+    <!-- 3) que quiere -->
+    <section class="paso" id="paso-articulos" style="grid-area:articulos">
+      <h2><span class="numPaso">3</span> Artículos</h2>
+      <details class="panel guiaTallas">
+        <summary>📏 Guía de tallas (tentativa)</summary>
+        <div class="cuerpo libre" id="guiaTallas"></div>
+      </details>
+      <div class="catalogo" id="catalogo"></div>
+    </section>
+
+    <!-- el pedido: a la derecha en la computadora, antes del pago en el celular -->
+    <aside class="paso resumen" id="resumen" style="grid-area:resumen">
+      <h2>Tu pedido</h2>
+      <div id="carrito"></div>
+      <div class="total"><span>Total</span><strong id="total">$0</strong></div>
+    </aside>
+
+    <!-- 4) como paga -->
+    <section class="paso" id="paso-pago" style="grid-area:pago">
+      <h2><span class="numPaso">4</span> Pago</h2>
+      <div class="medios" role="radiogroup" aria-label="Medio de pago">
+        <label class="medio"><input type="radio" name="medio" value="transferencia" checked>
+          <span><strong>Transferencia</strong><small>Transfiere y adjunta el comprobante</small></span></label>
+        <label class="medio" id="medioLink"><input type="radio" name="medio" value="link">
+          <span><strong>Link de pago</strong><small id="textoLink">Tarjeta de débito o crédito</small></span></label>
+      </div>
+
+      <div id="pagoTransferencia">
+        <p class="montoPagar">Transfiere exactamente <strong id="montoTransferir">$0</strong></p>
+        <dl class="datosBanco" id="datosBanco"></dl>
+        <p class="nota">En el mensaje de la transferencia escribe el nombre del jugador o jugadora.</p>
+      </div>
+
+      <div id="pagoLink" hidden>
+        <p class="montoPagar">Paga <strong id="montoLink">$0</strong> con el link y después envía el pedido.</p>
+        <a class="enlace" id="botonLink" href="#" target="_blank" rel="noopener">Abrir el link de pago ↗</a>
+      </div>
+
+      <div class="subida" id="zonaSubida">
+        <input type="file" id="archivo" accept="image/*,application/pdf">
+        <label for="archivo" class="zonaArchivo">
+          <span class="icono" aria-hidden="true">📎</span>
+          <span><strong id="tituloSubida">Adjuntar el comprobante</strong>
+            <small>Foto o captura (JPG, PNG, HEIC) o PDF, hasta 10 MB</small></span>
+        </label>
+        <div class="previaArchivo" id="previaArchivo" hidden></div>
+      </div>
+
+      <!-- campo trampa: una persona no lo ve; un bot lo llena -->
+      <input class="trampa" id="sitioWeb" name="sitio_web" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+      <button class="primario enviar" id="btnEnviar" type="submit">Enviar pedido</button>
+      <div class="mensaje" id="mensaje" hidden></div>
+    </section>
+  </form>
+
+  <!-- lo que se ve cuando el pedido llego -->
+  <section class="paso confirmacion" id="confirmacion" hidden>
+    <div class="check" aria-hidden="true">✓</div>
+    <h2>¡Pedido recibido!</h2>
+    <p>Tu código de pedido es</p>
+    <p class="codigo" id="codigoPedido"></p>
+    <ul id="resumenEnviado"></ul>
+    <p class="totalEnviado">Total: <strong id="totalEnviado"></strong></p>
+    <p class="nota">Vamos a revisar el comprobante. Si algo no cuadra te contactamos al correo o al
+      teléfono que dejaste. Guarda este código: sirve para cualquier consulta.</p>
+    <div class="fila centrada">
+      <button type="button" class="primario" id="btnOtro">Hacer otro pedido</button>
+      <a class="enlace" href="/">Volver a las estadísticas</a>
+    </div>
+  </section>
+
+  <!-- en el celular: el total siempre a la vista -->
+  <div class="barraTotal" id="barraTotal" hidden>
+    <span><span id="barraCantidad">0 artículos</span> · <strong id="barraMonto">$0</strong></span>
+    <button type="button" class="primario" id="btnIrAPagar">Ir a pagar</button>
+  </div>
+</div>
+<script src="/tienda-comun.js"></script>
+<script src="/tienda.js"></script>
+</body>
+</html>

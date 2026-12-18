@@ -125,6 +125,15 @@ body{margin:0;background:var(--fondo);color:var(--texto);
          align-items:center;gap:6px}
 .pestana:hover{color:var(--texto)}
 .pestana.activa{background:var(--panel2);border-color:var(--acento);color:var(--fuerte)}
+/* Las pestanas que llevan a OTRA pagina (la tienda, y desde la tienda la
+   vuelta). Se ven igual pero no son .pestana: esas las maneja interfaz.js
+   como vistas de esta misma pagina. */
+.pestanaEnlace{flex:1;background:var(--panel);border:1px solid var(--borde);
+         color:var(--suave);border-radius:10px;padding:10px 8px;font-size:14px;
+         font-weight:600;text-decoration:none;display:flex;justify-content:center;
+         align-items:center;gap:6px}
+.pestanaEnlace:hover{color:var(--texto)}
+.pestanaEnlace.activa{background:var(--panel2);border-color:var(--acento);color:var(--fuerte)}
 /* el contador avisa que hay un partido a medio cargar aunque estes mirando
    otra pestana: es lo unico que se puede perder */
 .chip{background:var(--acento);color:var(--sobre-acento);font-size:11px;font-weight:700;
